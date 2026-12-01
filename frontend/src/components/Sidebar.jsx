@@ -1,45 +1,40 @@
-import {
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
-  Users,
-  Grid,
-  Tag,
-  Star,
-  Settings,
-  LogOut
-} from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
-  { name: "Products", icon: Package, path: "#" },
-  { name: "My Orders", icon: ShoppingCart, path: "/my-orders" },
-  { name: "Customers", icon: Users, path: "#" },
-  { name: "Categories", icon: Grid, path: "#" },
-  { name: "Promotions", icon: Tag, path: "#" },
-  { name: "Reviews", icon: Star, path: "#" },
-  { name: "Settings", icon: Settings, path: "#" }
+  { name: "Dashboard", path: "/dashboard" },
+  { name: "Products", path: "/products" },
+  { name: "My Orders", path: "/my-orders" },
+  { name: "Customers", path: "/customers" },
+  { name: "Categories", path: "/categories" },
+  { name: "Promotions", path: "/promotions" },
+  { name: "Reviews", path: "/reviews" },
+  { name: "Settings", path: "/settings" }
 ];
 
-function Sidebar() {
+function Sidebar({ onLogout }) {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogoutClick = () => {
+    if (onLogout) {
+      onLogout();
+    }
+    navigate("/login");
+  };
 
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <span className="logo-icon">🧸</span>
-        <h2>Toy<span>Joy</span></h2>
-        <p>Play • Learn • Grow</p>
+        <h2>
+          Toy<span>Joy</span>
+        </h2>
       </div>
 
       <nav className="sidebar-menu">
         {menuItems.map((item) => {
-          const Icon = item.icon;
           const isActive =
-            item.path !== "#" &&
-            (location.pathname === item.path ||
-              (item.path === "/dashboard" && location.pathname === "/"));
+            location.pathname === item.path ||
+            (item.path === "/dashboard" && location.pathname === "/");
 
           return (
             <Link
@@ -47,21 +42,21 @@ function Sidebar() {
               className={`menu-item ${isActive ? "active" : ""}`}
               key={item.name}
             >
-              <Icon size={21} />
-              <span>{item.name}</span>
+              {item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div className="logout-item">
-        <LogOut size={21} />
-        <span>Logout</span>
-      </div>
-
-      <div className="sidebar-toy">
-        🧸 🚗 🧩
-        <p>Make every day playful!</p>
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className="logout-button"
+          onClick={handleLogoutClick}
+          title="Sign out of ToyJoy Portal"
+        >
+          🚪 Logout
+        </button>
       </div>
     </aside>
   );

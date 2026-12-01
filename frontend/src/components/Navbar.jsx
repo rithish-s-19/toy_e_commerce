@@ -1,24 +1,61 @@
-import { Search, Bell, ChevronDown } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
-function Navbar() {
+// Component 2: NavNotifications with React Router
+export function NavNotifications() {
+  const location = useLocation();
+  const isActive = location?.pathname === "/notifications";
+
+  return (
+    <Link
+      to="/notifications"
+      className={`notification ${isActive ? "active" : ""}`}
+      title="Notifications"
+    >
+      Notifications
+    </Link>
+  );
+}
+
+// Component 3: NavCart with React Router
+export function NavCart() {
+  const location = useLocation();
+  const isActive = location?.pathname === "/cart";
+
+  return (
+    <Link
+      to="/cart"
+      className={`nav-cart ${isActive ? "active" : ""}`}
+      title="Cart"
+    >
+      Cart
+    </Link>
+  );
+}
+
+// Component 4: NavProfile with React Router
+export function NavProfile({ user }) {
+  const location = useLocation();
+  const isActive = location?.pathname === "/profile";
+  const displayName = user?.name || "Admin";
+
+  return (
+    <Link
+      to="/profile"
+      className={`admin-profile ${isActive ? "active" : ""}`}
+      title="Admin Profile"
+    >
+      {displayName}
+    </Link>
+  );
+}
+
+function Navbar({ user }) {
   return (
     <header className="navbar">
-      <div className="search-box">
-        <Search size={20} />
-        <input type="text" placeholder="Search here..." />
-      </div>
-
       <div className="navbar-right">
-        <div className="notification">
-          <Bell size={22} />
-          <span className="notification-count">3</span>
-        </div>
-
-        <div className="admin-profile">
-          <div className="admin-avatar">A</div>
-          <span>Admin</span>
-          <ChevronDown size={17} />
-        </div>
+        <NavCart />
+        <NavNotifications />
+        <NavProfile user={user} />
       </div>
     </header>
   );

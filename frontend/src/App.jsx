@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import MyOrders from "./components/Myorders";
 import Products from "./components/Products";
 import Customers from "./components/Customers";
@@ -13,22 +14,24 @@ import Notifications from "./components/Notifications";
 import Profile from "./components/Profile";
 import Cart from "./components/Cart";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { getToys, createToyApi, updateToyApi } from "./lib/api";
+import {
+  getToys,
+  createToyApi,
+  updateToyApi,
+  deleteToyApi
+} from "./lib/api";
 import "./App.css";
 
-const initialToys = [
-  { id: "toy-car", name: "Toy Car", sold: "1,250 sold", emoji: "🚗" },
-  { id: "teddy-bear", name: "Teddy Bear", sold: "980 sold", emoji: "🧸" }
-];
-
 function App() {
-  const [toys, setToys] = useState(initialToys);
+  const [toys, setToys] = useState([]);
+  const [isLoadingToys, setIsLoadingToys] = useState(true);
+  const [toyLoadError, setToyLoadError] = useState("");
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem("toyjoy_user");
-      return saved ? JSON.parse(saved) : { name: "Admin", email: "admin@toyjoy.com" };
+      return saved ? JSON.parse(saved) : null;
     } catch {
-      return { name: "Admin", email: "admin@toyjoy.com" };
+      return null;
     }
   });
 
@@ -38,11 +41,17 @@ function App() {
     async function loadToysFromBackend() {
       try {
         const backendToys = await getToys();
-        if (isMounted && Array.isArray(backendToys) && backendToys.length > 0) {
-          setToys(backendToys);
+        if (isMounted) {
+          setToys(Array.isArray(backendToys) ? backendToys : []);
         }
       } catch (err) {
-        console.warn("Express backend offline or unreachable, using local fallback state:", err.message);
+        if (isMounted) {
+          setToyLoadError(err.friendlyMessage || err.message);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingToys(false);
+        }
       }
     }
     loadToysFromBackend();
@@ -70,32 +79,20 @@ function App() {
   }
 
   async function addToy(toy) {
-    try {
-      const createdToy = await createToyApi(toy);
-      if (createdToy) {
-        setToys((current) => [...current, createdToy]);
-        return;
-      }
-    } catch (err) {
-      console.warn("Backend add toy failed, saving locally:", err.message);
-    }
-    setToys((currentToys) => [
-      ...currentToys,
-      { ...toy, id: crypto.randomUUID(), sold: "0 sold" }
-    ]);
+    const createdToy = await createToyApi(toy);
+    setToys((current) => [...current, createdToy]);
   }
 
   async function updateToy(id, updatedFields) {
-    try {
-      await updateToyApi(id, updatedFields);
-    } catch (err) {
-      console.warn("Backend update toy failed, saving locally:", err.message);
-    }
-    setToys((currentToys) =>
-      currentToys.map((toy) =>
-        toy.id === id ? { ...toy, ...updatedFields } : toy
-      )
+    const updatedToy = await updateToyApi(id, updatedFields);
+    setToys((current) =>
+      current.map((toy) => (toy.id === id ? updatedToy : toy))
     );
+  }
+
+  async function deleteToy(id) {
+    await deleteToyApi(id);
+    setToys((current) => current.filter((toy) => toy.id !== id));
   }
 
   return (
@@ -110,6 +107,16 @@ function App() {
                 <Navigate to="/dashboard" replace />
               ) : (
                 <Login onLogin={handleLogin} />
+              )
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              user ? (
+                <Navigate to="/dashboard" replace />
+              ) : (
+                <Register onLogin={handleLogin} />
               )
             }
           />
@@ -131,8 +138,11 @@ function App() {
             element={
               <Products
                 toys={toys}
+                isLoading={isLoadingToys}
+                loadError={toyLoadError}
                 onAddToy={addToy}
                 onUpdateToy={updateToy}
+                onDeleteToy={deleteToy}
               />
             }
           />

@@ -29,39 +29,21 @@ function Login({ onLogin }) {
 
     try {
       const res = await loginApi(values);
-      if (res?.user) {
-        if (onLogin) onLogin(res.user);
+      if (res) {
+        if (onLogin) onLogin(res);
         navigate("/dashboard");
         return;
       }
     } catch (err) {
-      // If server responded with 400/401 invalid credentials, display that message
       if (err.response?.data?.message) {
         setAuthError(err.response.data.message);
         setIsLoading(false);
         return;
       }
-      // If server is not running, log and fallback to client auth
-      console.warn("Backend login failed or offline, falling back to local auth:", err.message);
-    }
-
-    if (values.password.length < 6) {
-      setAuthError("Invalid credentials. Password must be at least 6 characters.");
+      setAuthError(err.friendlyMessage || err.message || "Unable to sign in.");
       setIsLoading(false);
       return;
     }
-
-    const userData = {
-      email: values.email,
-      name: values.email.split("@")[0] || "Admin",
-      role: "Store Manager"
-    };
-
-    if (onLogin) {
-      onLogin(userData);
-    }
-    setIsLoading(false);
-    navigate("/dashboard");
   };
 
   const handleFillDemo = () => {
@@ -141,6 +123,7 @@ function Login({ onLogin }) {
         </div>
 
         <div className="login-footer-links">
+          <Link to="/register">Create an account</Link>
           <Link to="/dashboard">Continue as Guest &rarr;</Link>
         </div>
       </div>

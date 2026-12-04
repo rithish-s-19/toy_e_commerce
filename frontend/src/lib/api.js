@@ -60,6 +60,7 @@ export function isDomainWhitelisted(url) {
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "",
   timeout: 10000,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -145,7 +146,22 @@ export async function checkBackendHealth() {
 }
 
 export async function loginApi(credentials) {
-  const res = await apiClient.post("/api/auth/login", credentials);
+  const res = await apiClient.post("/api/users/login", credentials);
+  return res.data?.data || res.data;
+}
+
+export async function registerApi(userData) {
+  const res = await apiClient.post("/api/users/register", userData);
+  return res.data?.data || res.data;
+}
+
+export async function getProfileApi() {
+  const res = await apiClient.get("/api/users/profile");
+  return res.data?.data || res.data;
+}
+
+export async function logoutApi() {
+  const res = await apiClient.post("/api/users/logout");
   return res.data;
 }
 

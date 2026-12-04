@@ -6,8 +6,17 @@ import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 
-function Products({ toys, onAddToy, onUpdateToy }) {
+function Products({
+  toys,
+  isLoading,
+  loadError,
+  onAddToy,
+  onUpdateToy,
+  onDeleteToy
+}) {
   const [editingToy, setEditingToy] = useState(null);
+  const [mutationError, setMutationError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const {
     register,
@@ -30,14 +39,42 @@ function Products({ toys, onAddToy, onUpdateToy }) {
     reset({ name: "", emoji: "🧸" });
   }
 
-  function submitToy(values) {
-    if (editingToy) {
-      onUpdateToy(editingToy.id, values);
-      setEditingToy(null);
-    } else {
-      onAddToy(values);
+  async function submitToy(values) {
+    setMutationError("");
+    setIsSaving(true);
+    try {
+      if (editingToy) {
+        await onUpdateToy(editingToy.id, values);
+        setEditingToy(null);
+      } else {
+        await onAddToy(values);
+      }
+      reset({ name: "", emoji: "🧸" });
+    } catch (error) {
+      setMutationError(
+        error.response?.data?.message ||
+          error.friendlyMessage ||
+          "Unable to save this toy. Please try again."
+      );
+    } finally {
+      setIsSaving(false);
     }
-    reset({ name: "", emoji: "🧸" });
+  }
+
+  async function handleDelete(toy) {
+    if (!window.confirm(`Delete "${toy.name}" from the catalog?`)) {
+      return;
+    }
+    setMutationError("");
+    try {
+      await onDeleteToy(toy.id);
+    } catch (error) {
+      setMutationError(
+        error.response?.data?.message ||
+          error.friendlyMessage ||
+          "Unable to delete this toy. Please try again."
+      );
+    }
   }
 
   return (
@@ -58,6 +95,12 @@ function Products({ toys, onAddToy, onUpdateToy }) {
                 <span className="editing-badge">Editing Mode</span>
               )}
             </div>
+
+            {mutationError && (
+              <p className="product-form-error" role="alert">
+                {mutationError}
+              </p>
+            )}
 
             <form
               className="product-form"
@@ -99,8 +142,16 @@ function Products({ toys, onAddToy, onUpdateToy }) {
               </div>
 
               <div className="form-buttons-group">
-                <button className="product-submit-button" type="submit">
-                  {editingToy ? "Update toy" : "Add toy"}
+                <button
+                  className="product-submit-button"
+                  type="submit"
+                  disabled={isSaving}
+                >
+                  {isSaving
+                    ? "Saving..."
+                    : editingToy
+                      ? "Update toy"
+                      : "Add toy"}
                 </button>
                 {editingToy && (
                   <button
@@ -120,29 +171,47 @@ function Products({ toys, onAddToy, onUpdateToy }) {
               <h3>Toy inventory</h3>
               <span>{toys.length} toys</span>
             </div>
-            {toys.map((toy) => (
-              <div
-                className={`toy-item ${
-                  editingToy?.id === toy.id ? "toy-item-editing" : ""
-                }`}
-                key={toy.id}
-              >
-                <div className="toy-image">{toy.emoji}</div>
-                <div className="toy-info">
-                  <h4>{toy.name}</h4>
-                  <p>{toy.sold}</p>
+            {loadError && (
+              <p className="product-form-error" role="alert">
+                Unable to load the MongoDB catalog: {loadError}
+              </p>
+            )}
+            {isLoading ? (
+              <p>Loading toys...</p>
+            ) : toys.length === 0 && !loadError ? (
+              <p>No toys in the catalog yet. Add one above to get started.</p>
+            ) : (
+              toys.map((toy) => (
+                <div
+                  className={`toy-item ${
+                    editingToy?.id === toy.id ? "toy-item-editing" : ""
+                  }`}
+                  key={toy.id}
+                >
+                  <div className="toy-image">{toy.emoji}</div>
+                  <div className="toy-info">
+                    <h4>{toy.name}</h4>
+                    <p>{toy.sold}</p>
+                  </div>
+                  <div className="toy-actions">
+                    <button
+                      type="button"
+                      className="toy-edit-btn"
+                      onClick={() => handleEditClick(toy)}
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="toy-delete-btn"
+                      onClick={() => handleDelete(toy)}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                <div className="toy-actions">
-                  <button
-                    type="button"
-                    className="toy-edit-btn"
-                    onClick={() => handleEditClick(toy)}
-                  >
-                    ✏️ Edit
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </section>
         </div>
         <Footer />

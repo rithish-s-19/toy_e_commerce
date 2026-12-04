@@ -491,6 +491,7 @@ tbody tr:hover {
   margin-left: auto;
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 
 .toy-edit-btn {
@@ -509,6 +510,23 @@ tbody tr:hover {
   background-color: #e2e8f0;
   color: #0f172a;
   border-color: #94a3b8;
+}
+
+.toy-delete-btn {
+  background-color: #fff7f6;
+  border: 1px solid #e8b8b2;
+  color: #a7463c;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.toy-delete-btn:hover {
+  background-color: #fce8e5;
+  border-color: #d99890;
 }
 
 .toy-item-editing {
